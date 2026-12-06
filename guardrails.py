@@ -107,7 +107,15 @@ def run_and_log_guardrail(
     coop_members: int = 1,
 ) -> dict:
     per_person_gel = round(amount / max(1, coop_members), 2)
-    res = evaluate_payment(user_id, merchant, category, per_person_gel, whitelisted=whitelisted)
+
+    # Evaluate the TOTAL bill for anomaly detection (so co-op splits cannot
+    # evade the econometric z-score guard). If the total is only blocked by the
+    # budget constraint (the user cannot cover the whole bill), re-evaluate the
+    # user's per-person share instead, since only the share hits their wallet.
+    res = evaluate_payment(user_id, merchant, category, amount, whitelisted=whitelisted)
+    if res.get("reason_code") == "BUDGET_CONSTRAINT_VIOLATION" and coop_members > 1:
+        res = evaluate_payment(user_id, merchant, category, per_person_gel, whitelisted=whitelisted)
+
     sol_est = estimate_solana_settlement(per_person_gel, gel_per_usdc)
     res["solana_est"] = sol_est
     res["coop_members"] = coop_members
@@ -151,7 +159,7 @@ def render_decision_card(res: dict, tx_meta: dict):
             decision = res["decision"]
             if decision == "APPROVED":
                 st.success(f"**{decision}**")
-            elif decision == "ESCROW HOLD":
+            elif decision == "ESCROW_HOLD":
                 st.warning(f"**{decision}**")
             else:
                 st.error(f"**{decision}**")
@@ -169,7 +177,7 @@ def render_decision_card(res: dict, tx_meta: dict):
         if res["decision"] == "APPROVED":
             st.code("Solana Devnet TX: https://explorer.solana.com/tx/YOUR_TX_SIGNATURE_HERE?cluster=devnet")
 
-        elif res["decision"] == "ESCROW HOLD":
+        elif res["decision"] == "ESCROW_HOLD":
             st.info(
                 f"Solana PDA Escrow Vault: **{sol_est['principal_usdc']:.2f} USDC** frozen pending 2FA confirmation."
             )
