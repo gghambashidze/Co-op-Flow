@@ -24,13 +24,23 @@ def generate_copilot_reply(
     pool = plan["discretionary_pool_gel"]
     pool_usdc = round(pool / fx_rate, 2)
 
-    # Extract any GEL number mentioned in the prompt
-    amt_match = re.search(r"(\d+(?:\.\d+)?)", lower)
+    # Extract bill amount FIRST: number followed by currency.
+    amt_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:gel|lari|₾)", lower)
     amount = float(amt_match.group(1)) if amt_match else None
 
-    # Extract co-op split count (e.g., "split 3 ways" or "between 4 people")
-    split_match = re.search(r"(?:split|between|among|divide)\s*(\d+)", lower)
+    # Extract co-op split count from patterns with explicit unit words.
+    # (e.g., "split 3 ways", "between 4 people", "among 2 members")
+    split_match = re.search(
+        r"(?:split|between|among|divide)\s*(\d+)\s*(?:ways?|people|persons|members?)",
+        lower,
+    )
     coop_members = int(split_match.group(1)) if split_match else 1
+
+    # Fallback: if no amount from currency pattern but we have a pay keyword,
+    # grab any remaining number as amount.
+    if amount is None and any(k in lower for k in ["pay", "send", "transfer", "split", "bill", "buy", "purchase", "გადახდა", "გადარიცხვა"]):
+        amt_match = re.search(r"(\d+(?:\.\d+)?)", lower)
+        amount = float(amt_match.group(1)) if amt_match else None
 
     # 1. PAYMENT / TRANSFER / SPLIT EXECUTION INTENT
     pay_keywords = ["pay", "send", "transfer", "split", "bill", "buy", "purchase", "გადახდა", "გადარიცხვა"]

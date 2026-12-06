@@ -44,7 +44,7 @@ def evaluate_payment(
     if int(whitelisted) == 0:
         return {
             "user_id": user_id,
-            "decision": "ESCROW HOLD",
+            "decision": "ESCROW_HOLD",
             "reason_code": "NON_WHITELISTED_PAYEE",
             "amount_gel": amount_gel,
             "amount_usdc": _to_usdc(amount_gel),

@@ -3,8 +3,9 @@ import requests
 import streamlit as st
 
 TBC_BASE = "https://api.tbcbank.ge"
-@st.cache_data(ttl=60)
 
+
+@st.cache_data(ttl=60)
 def get_live_tbc_rates(fallback_usd_gel: float = 2.585) -> dict:
     """
     Fetches live USD -> GEL commercial & NBG official rates from TBC Bank API.
