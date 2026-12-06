@@ -19,7 +19,7 @@ st.set_page_config(
 )
 
 # --- HEADER ---
-st.title("Co-op Flow")
+st.title("Co-opFlow")
 st.caption(
     "Autonomous Utility & Payment Guardrails • Applied Economics + TBC Bank API + Solana Devnet USDC"
 )
